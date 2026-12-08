@@ -18,7 +18,7 @@ AMBANG_RENDAH = 0.30
 AMBANG_TINGGI = 0.70
 
 # Ubah jadi True kalau mau menampilkan kembali halaman Materi Probstat
-TAMPILKAN_MATERI = False
+TAMPILKAN_MATERI = True
 
 BASE_DIR = Path(__file__).parent
 MODEL_PATH = BASE_DIR / "model_largeclass.joblib"
@@ -28,7 +28,7 @@ NAMA_KELOMPOK = "Entropy"
 ANGGOTA_KELOMPOK = [
     {
         "nama": "Ikhsan Nurul Haq",
-        "peran": "Prompt Engineer",
+        "peran": "AI-Assisted Developer",
         "foto": "1.png",
         "github": "https://github.com/sannhaq",  # ganti dengan link GitHub
     },
