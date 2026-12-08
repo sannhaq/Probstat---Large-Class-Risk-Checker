@@ -17,6 +17,9 @@ import pandas as pd
 AMBANG_RENDAH = 0.30
 AMBANG_TINGGI = 0.70
 
+# Ubah jadi True kalau mau menampilkan kembali halaman Materi Probstat
+TAMPILKAN_MATERI = False
+
 BASE_DIR = Path(__file__).parent
 MODEL_PATH = BASE_DIR / "model_largeclass.joblib"
 
@@ -641,6 +644,18 @@ CSS = """
   background: var(--c-bg); border-left: 8px solid var(--c-kuning);
   font-size: var(--fs-0); color: var(--c-teks);
 }
+.lc-why {
+  margin-top: var(--sp-2); padding: var(--sp-1) var(--sp-2);
+  background: var(--c-bg); border-left: 8px solid var(--c-kuning);
+  font-size: var(--fs-0); color: var(--c-teks);
+}
+.lc-why b {
+  display: inline-block; margin-right: 6px; padding: 2px 6px;
+  background: var(--c-kuning); color: var(--c-navy);
+  font-family: var(--font-ui); font-size: var(--fs--1); font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  box-shadow: 2px 2px 0 0 var(--c-navy);
+}
 
 /* ---------- footer ---------- */
 .lc-foot {
@@ -983,10 +998,11 @@ def halaman_materi():
   </div>
   <ul>
     <li><b>Ukuran Pemusatan &amp; Penyebaran:</b> menghitung mean, median, standar deviasi, kuartil, serta proporsi kelas target (<i>Large Class</i> sekitar 20% data).</li>
-    <li><b>Kemencengan (Skewness) &amp; Transformasi Log:</b> metrik kode seperti <code>loc</code> sangat miring ke kanan (<i>right-skewed</i>), sehingga ditransformasi memakai <code>log(1 + x)</code> agar distribusinya lebih simetris dan tidak didominasi <i>outlier</i>.</li>
+    <li><b>Kemencengan (Skewness) &amp; Transformasi Log:</b> metrik kode seperti <code>loc</code> sangat miring ke kanan (<i>right-skewed</i>), sehingga ditransformasi memakai <code>log(1 + x)</code> agar distribusinya lebih simetris.</li>
     <li><b>Standarisasi (Z-Score):</b> tiap fitur diubah ke skala baku memakai <code>StandardScaler</code> sebelum masuk ke model regresi.</li>
   </ul>
   <div class="lc-formula">x' = ln(1 + x) &nbsp;&nbsp;|&nbsp;&nbsp; z = (x' &minus; &mu;) / &sigma;</div>
+  <div class="lc-why"><b>Kenapa metode ini?</b> Tanpa <code>log(1 + x)</code>, class yang sangat panjang (<i>outlier</i>) akan mendominasi regresi. <code>StandardScaler</code> (Z-score) dipakai karena rentang <code>loc</code> (ratusan) jauh berbeda dengan <code>difficulty</code> (satuan), sehingga bobot koefisien antar fitur bisa dibandingkan secara adil.</div>
 </div>
 
 <div class="lc-topic">
@@ -995,10 +1011,11 @@ def halaman_materi():
     <span class="lc-topic-title">Uji Normalitas &amp; Korelasi Spearman</span>
   </div>
   <ul>
-    <li><b>Uji Shapiro&ndash;Wilk:</b> menguji hipotesis nol (H&#8320;: data berdistribusi normal). Hasilnya menunjukkan metrik kode tidak normal, sehingga analisis lanjutan memakai metode non-parametrik.</li>
-    <li><b>Korelasi Peringkat Spearman:</b> mengukur hubungan monoton antar sesama fitur untuk mendeteksi <b>multikolinearitas</b> (pasangan fitur dengan |r| &gt; 0.95). Spearman dipilih karena kebal terhadap data miring dan <i>outlier</i>.</li>
+    <li><b>Uji Shapiro&ndash;Wilk:</b> menguji hipotesis nol (H&#8320;: data berdistribusi normal) pada metrik kode sebelum dan sesudah transformasi log.</li>
+    <li><b>Korelasi Peringkat Spearman:</b> mengukur hubungan monoton antar sesama fitur untuk mendeteksi <b>multikolinearitas</b> (pasangan fitur dengan |r| &gt; 0.95).</li>
     <li><b>Seleksi Fitur:</b> dari hasil korelasi, fitur dirampingkan menjadi 3 metrik inti yang tidak saling tumpang-tindih: <code>loc</code>, <code>comments</code>, dan <code>difficulty</code> (Halstead).</li>
   </ul>
+  <div class="lc-why"><b>Kenapa metode ini?</b> Karena Shapiro&ndash;Wilk membuktikan data tidak normal, korelasi <b>Spearman</b> dipilih menggantikan <b>Pearson</b> (yang sensitif <i>outlier</i> dan mengasumsikan hubungan linear). Hasil korelasi ini mencegah multikolinearitas yang bisa membuat koefisien regresi tidak stabil.</div>
 </div>
 
 <div class="lc-topic">
@@ -1007,11 +1024,12 @@ def halaman_materi():
     <span class="lc-topic-title">Uji Hipotesis Non-Parametrik &amp; Koreksi Bonferroni</span>
   </div>
   <ul>
-    <li><b>Uji Mann&ndash;Whitney U (2 arah):</b> menguji apakah distribusi nilai metrik berbeda signifikan antara kelompok <i>Large Class</i> dan <i>Bukan Large Class</i> tanpa asumsi normalitas.</li>
+    <li><b>Uji Mann&ndash;Whitney U (2 arah):</b> menguji apakah distribusi nilai metrik berbeda signifikan antara kelompok <i>Large Class</i> dan <i>Bukan Large Class</i>.</li>
     <li><b>Effect Size (Rank-Biserial Correlation):</b> mengukur seberapa besar perbedaan antar dua kelompok, bukan hanya melihat signifikansi <i>p-value</i>.</li>
-    <li><b>Koreksi Bonferroni:</b> karena banyak metrik diuji sekaligus (<i>multiple testing</i>), nilai <i>p-value</i> dikalikan jumlah fitur (<code>p &times; k</code>) pada &alpha; = 0.05 untuk menekan risiko <i>false positive</i> (Error Tipe I).</li>
+    <li><b>Koreksi Bonferroni:</b> nilai <i>p-value</i> dikalikan jumlah fitur (<code>p &times; k</code>) pada &alpha; = 0.05 saat menguji banyak metrik sekaligus.</li>
   </ul>
   <div class="lc-formula">r = 1 &minus; (2U) / (n&#8321; &middot; n&#8322;) &nbsp;&nbsp;|&nbsp;&nbsp; p_bonferroni = min(1, p &times; k)</div>
+  <div class="lc-why"><b>Kenapa metode ini?</b> Karena data tidak normal, <b>Mann&ndash;Whitney U</b> dipakai menggantikan <i>independent t-test</i>. <b>Koreksi Bonferroni</b> wajib ditambahkan agar pengujian banyak metrik sekaligus (<i>multiple testing</i>) tidak memicu hasil signifikan palsu (<i>false positive</i> / Error Tipe I).</div>
 </div>
 
 <div class="lc-topic">
@@ -1020,9 +1038,10 @@ def halaman_materi():
     <span class="lc-topic-title">Stratified Sampling &amp; Cross-Validation</span>
   </div>
   <ul>
-    <li><b>Stratified Train&ndash;Test Split (80:20):</b> pembagian data latih dan uji dilakukan secara berlapis (<code>stratify=y</code>) agar proporsi kelas minoritas tetap sama di kedua bagian.</li>
-    <li><b>5-Fold Stratified Cross-Validation:</b> performa model diuji berulang pada 5 lipatan data untuk memperoleh rata-rata dan standar deviasi skor yang lebih stabil.</li>
+    <li><b>Stratified Train&ndash;Test Split (80:20):</b> pembagian data latih dan uji dilakukan secara berlapis (<code>stratify=y</code>).</li>
+    <li><b>5-Fold Stratified Cross-Validation:</b> performa model diuji berulang pada 5 lipatan data untuk memperoleh rata-rata dan standar deviasi skor AUC.</li>
   </ul>
+  <div class="lc-why"><b>Kenapa metode ini?</b> Pada data timpang (~20% <i>Large Class</i>), <i>random split</i> biasa berisiko membuat proporsi kelas di data uji melenceng. <b>Stratified</b> menjaga proporsi kelas tetap konsisten, dan <b>5-fold CV</b> memastikan skor evaluasi tidak kebetulan bagus di satu pembagian saja.</div>
 </div>
 
 <div class="lc-topic">
@@ -1037,6 +1056,7 @@ def halaman_materi():
   </ul>
   <div class="lc-formula">P(Y = 1 | x) = 1 / (1 + e^(&minus;(&beta;&#8320; + &beta;&#8321;z&#8321; + &beta;&#8322;z&#8322; + &beta;&#8323;z&#8323;)))</div>
   {blok_bobot}
+  <div class="lc-why"><b>Kenapa metode ini?</b> <b>Regresi Logistik</b> dipilih (bukan Regresi Linear atau model <i>black-box</i> seperti Random Forest) karena targetnya biner (0/1), menghasilkan probabilitas mulus di rentang 0%&ndash;100%, serta transparan untuk analisis Probstat melalui <i>Odds Ratio</i> dan selang kepercayaan 95%.</div>
 </div>
 
 <div class="lc-topic">
@@ -1045,10 +1065,11 @@ def halaman_materi():
     <span class="lc-topic-title">Evaluasi Klasifikasi &amp; Kalibrasi Probabilitas</span>
   </div>
   <ul>
-    <li><b>Confusion Matrix, Precision, Recall &amp; F1-Score:</b> digunakan sebagai pengganti akurasi semata karena dataset bersifat tidak seimbang (<i>imbalanced</i>).</li>
+    <li><b>Confusion Matrix, Precision, Recall &amp; F1-Score:</b> mengukur ketepatan prediksi kelas positif dan negatif secara terpisah.</li>
     <li><b>Kurva ROC &amp; AUC:</b> mengevaluasi daya pisah model antara kelas positif dan negatif di seluruh kemungkinan ambang batas.</li>
-    <li><b>Kalibrasi Probabilitas:</b> membandingkan rata-rata peluang prediksi dengan proporsi kejadian aktual di tiap rentang (0&ndash;0.2, 0.2&ndash;0.4, dst.). Model sengaja <b>tidak</b> memakai <code>class_weight="balanced"</code> agar persentase di aplikasi tetap mencerminkan peluang sebenarnya.</li>
+    <li><b>Kalibrasi Probabilitas:</b> membandingkan rata-rata peluang prediksi dengan proporsi kejadian aktual di tiap rentang (0&ndash;0.2, 0.2&ndash;0.4, dst.).</li>
   </ul>
+  <div class="lc-why"><b>Kenapa metode ini?</b> Karena 80% data adalah <i>Bukan Large Class</i>, metrik akurasi saja menyesatkan (menebak "Bukan" terus sudah 80% akurat). Model juga sengaja <b>tidak</b> memakai <code>class_weight="balanced"</code> agar persentase di aplikasi tetap terkalibrasi dan mencerminkan peluang sebenarnya.</div>
   <div class="lc-note">
     Seluruh tahapan analisis dan pengujian statistik di atas terdokumentasi di file
     <code>notebook_largeclass.ipynb</code>.
@@ -1099,13 +1120,12 @@ def main():
     st.set_page_config(page_title="Large Class Risk Checker", layout="centered")
     st.markdown(CSS, unsafe_allow_html=True)
 
-    nav = st.navigation(
-        [
-            st.Page(halaman_analisis, title="Risk Checker", url_path="", default=True),
-            st.Page(halaman_materi, title="Materi Probstat", url_path="materi"),
-            st.Page(halaman_credit, title="Credit", url_path="credit"),
-        ]
-    )
+    halaman = [st.Page(halaman_analisis, title="Risk Checker", url_path="", default=True)]
+    if TAMPILKAN_MATERI:
+        halaman.append(st.Page(halaman_materi, title="Materi Probstat", url_path="materi"))
+    halaman.append(st.Page(halaman_credit, title="Credit", url_path="credit"))
+
+    nav = st.navigation(halaman)
     nav.run()
 
 
